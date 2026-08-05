@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Phone, ShieldAlert, Sparkles, Clock } from 'lucide-react';
+import { Phone, ShieldAlert, Sparkles, Clock, PackageSearch } from 'lucide-react';
 import { ProductConfig } from '../types';
 
 interface HeaderProps {
   config: ProductConfig;
   onScrollToOrder: () => void;
+  onOpenTracking?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ config, onScrollToOrder }) => {
+export const Header: React.FC<HeaderProps> = ({ config, onScrollToOrder, onOpenTracking }) => {
   // Countdown timer calculation
   const [timeLeft, setTimeLeft] = useState<{ hours: number; minutes: number; seconds: number }>({
     hours: config.countdownHours || 2,
@@ -86,6 +87,17 @@ export const Header: React.FC<HeaderProps> = ({ config, onScrollToOrder }) => {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2 sm:gap-3">
+          {onOpenTracking && (
+            <button
+              onClick={onOpenTracking}
+              className="bg-gray-100 hover:bg-gray-200 text-gray-800 px-3.5 py-2 text-xs font-bold uppercase tracking-wide transition flex items-center gap-1.5 rounded-xs border border-gray-200"
+              title="অর্ডার ট্র্যাক করুন"
+            >
+              <PackageSearch className="w-4 h-4 text-rose-600" />
+              <span className="hidden sm:inline">অর্ডার ট্র্যাক করুন</span>
+            </button>
+          )}
+
           <button
             onClick={onScrollToOrder}
             className="bg-[#800000] hover:bg-[#600000] text-white px-5 py-2 text-xs font-bold uppercase tracking-wide transition flex items-center gap-1.5 shadow-md shadow-[#800000]/20 active:scale-95 rounded-xs"

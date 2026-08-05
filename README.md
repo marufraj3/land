@@ -1,71 +1,73 @@
-# Production Landing Page Builder
+# Production Landing Page Builder — E-commerce & COD Platform
 
-A React + Express + SQLite product landing-page and COD order platform. One secure admin panel can create and manage unlimited product landing pages.
+A high-converting **E-commerce Landing Page Builder & Cash-on-Delivery (COD) Order Management Platform** for Bangladesh and South Asian markets. Available in both a high-speed **React + Express + SQLite** full-stack edition (root directory) and a complete **PHP / Laravel 11** edition (`laravel/` folder).
 
-## Included
+---
 
-- Unlimited landing pages with unique URL slugs
-- Draft/published state and page duplication
-- Visual editor: reorder, show/hide, duplicate and remove sections
-- Admin control for hero, badges, gallery, video, features, colors, sizes, reviews, offers, FAQ, checkout and CTA
-- Product image upload (JPG, PNG, WebP, GIF; maximum 5 MB)
-- Server-side order validation and price calculation
-- Stock-aware color and size validation
-- Bcrypt admin passwords, expiring JWT sessions and rate limiting
-- SQLite database with WAL mode and indexes
-- Order status management and CSV export
-- Responsive storefront and admin dashboard
+## ✨ New Features & Upgrades
 
-## Requirements
+- **🚀 4-Step Web Wizard Installer (`/install`):**
+  - Interactive browser-based installation wizard (`http://localhost:5173/install` or `http://localhost:3000/install`).
+  - **Step 1:** System Requirements check (Node.js/PHP version, database support, write permissions).
+  - **Step 2:** Database & storage directory configuration (WAL mode & uploads path).
+  - **Step 3:** Admin email, password, site title setup & demo landing page loader.
+  - **Step 4:** Success confetti screen with instant redirect to Dashboard or Storefront.
 
-- Node.js 20+
-- npm 10+
+- **🎨 High-Converting Storefront Features:**
+  - **Live Sales Social Proof Popup:** Animated notification card displaying recent verified COD orders (e.g., *"সানজিদা ইসলাম — মিরপুর, ঢাকা থেকে ৩-পিস সেট অর্ডার করেছেন"*).
+  - **Top Sticky Urgency Bar:** Configurable promotional announcement bar with live countdown timer.
+  - **Customer Order Tracking (`/track` / Modal):** Customers can enter their 11-digit mobile number or Order ID to instantly track order status (`Pending`, `Confirmed`, `Shipped`, `Cancelled`).
+  - **Checkout Upsell / Add-on Products:** Optional add-on product checkbox in the order form (e.g., *"🎁 স্পেশাল অফার: ৳২৯০ টাকায় ম্যাচিং ইনার/হিজাব সাথে নিতে চান?"*), automatically adjusting total bill.
+  - **Facebook Pixel & Event Tracking Support:** Admin option to input Facebook Pixel ID, automatically firing `PageView`, `ViewContent`, and `Purchase` conversion events.
 
-## Install
+- **📊 Admin Dashboard Analytics:**
+  - Visual analytics cards showing Total Orders, Total Sales Revenue (৳ COD), Pending Orders, and Confirmed/Shipped counts.
+  - One-click **CSV Export** including Upsell status and Add-on pricing columns.
 
+---
+
+## 🛠️ Available Architectures
+
+### 1️⃣ React 19 + Node.js (Express + SQLite) — Recommended Live Edition (Root Directory)
+Lightning-fast full-stack architecture with SQLite WAL mode and Vite.
+
+#### Installation & Quick Start
 ```bash
 npm install
-cp .env.example .env
-```
-
-Edit `.env` before the first start. Use a strong password and a random JWT secret of at least 32 characters.
-
-## Development
-
-```bash
 npm run dev
 ```
 
-- Storefront: `http://localhost:5173/`
-- Admin: `http://localhost:5173/admin`
-- API health: `http://localhost:3000/api/health`
+- **Web Wizard Installer:** `http://localhost:5173/install` (or `http://localhost:3000/install`)
+- **Storefront:** `http://localhost:5173/`
+- **Admin Dashboard:** `http://localhost:5173/admin`
+- **API Health:** `http://localhost:3000/api/health`
 
-## Production
-
+#### Production Build & Check
 ```bash
 npm run check
 npm start
 ```
 
-Open `http://localhost:3000/admin`. The default landing page is available at `/` and `/home`; every other published page uses `/{slug}`.
+---
 
-## Persistent data and backup
+### 2️⃣ PHP / Laravel 11 Edition (`laravel/` Directory)
+Complete production-ready Laravel 11 project structure with Blade templates, Eloquent models, migrations, and `/install` routes for shared hosting / cPanel / PHP 8.2+ environments.
 
-By default, `data/landing-pages.sqlite` stores users, pages and orders. Uploaded images are in `data/uploads/`. Back up the complete `data/` directory and set `DATA_DIR` to persistent storage when deploying.
+#### Installation
+```bash
+cd laravel
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+Open `/install` in your browser to complete the 4-step wizard setup. See `laravel/README_LARAVEL.md` for full instructions.
 
-The initial administrator is created only when the user table is empty. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before first start. Changing environment values later does not reset an existing password.
+---
 
-## Useful commands
+## 📁 Persistent Data & Backup
+- **SQLite Database:** `data/landing-pages.sqlite`
+- **Uploaded Images:** `data/uploads/`
+- **Installation Status:** `data/installed.json`
 
-- `npm run lint` — TypeScript check
-- `npm run build` — production frontend and server build
-- `npm run check` — type-check and build
-- `npm start` — production server
-- `bash scripts/run-e2e.sh` — login, page CRUD, publish, order and status end-to-end test
+Back up the `data/` directory regularly when running in production.
 
-## Deployment notes
-
-- Use HTTPS and a reverse proxy.
-- Set strong `JWT_SECRET` and `ADMIN_PASSWORD` values.
-- Use a persistent `DATA_DIR` and automated backups.
-- For multiple app replicas, migrate SQLite to PostgreSQL and uploads to object storage.

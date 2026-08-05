@@ -63,6 +63,14 @@ CREATE INDEX IF NOT EXISTS idx_orders_page ON orders(page_id);
 CREATE INDEX IF NOT EXISTS idx_orders_mobile ON orders(mobile_number);
 `);
 
+// Safe column migrations for upsell features
+try {
+  db.exec(`ALTER TABLE orders ADD COLUMN upsell_added INTEGER DEFAULT 0`);
+} catch {}
+try {
+  db.exec(`ALTER TABLE orders ADD COLUMN upsell_price REAL DEFAULT 0`);
+} catch {}
+
 const defaultSections = [
   'hero','trust','gallery','video','features','colors','sizes','reviews','offers','faq','order','finalCta'
 ].map((type, order) => ({ id: `${type}-default`, type, enabled: true, order }));
@@ -161,13 +169,76 @@ app.post('/api/public/pages/:slug/orders', orderLimiter, (req, res) => {
   const fullName=String(body.fullName||'').trim(), mobile=String(body.mobileNumber||'').replace(/\D/g,''), address=String(body.address||'').trim();
   if (fullName.length<2 || !/^01\d{9}$/.test(mobile) || address.length<8) return res.status(400).json({ message: 'নাম, ১১ সংখ্যার মোবাইল ও সম্পূর্ণ ঠিকানা দিন' });
   const delivery = body.cityArea === 'inside_dhaka' ? Number(config.deliveryChargeInside||0) : Number(config.deliveryChargeOutside||0);
+  const upsellAdded = body.upsellAdded ? 1 : 0;
+  const upsellPrice = upsellAdded ? Number(body.upsellPrice || config.upsellOffer?.price || 290) : 0;
+  const totalAmount = Number(offer.price) + delivery + upsellPrice;
   const id = `ORD-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-  db.prepare(`INSERT INTO orders(id,page_id,full_name,mobile_number,address,city_area,selected_color,selected_size,selected_offer_id,quantity,product_price,delivery_fee,total_amount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(id,pageRow.id,fullName,mobile,address,body.cityArea,color.bnName||color.name,size.name,offer.id,offer.quantity,offer.price,delivery,Number(offer.price)+delivery);
+  db.prepare(`INSERT INTO orders(id,page_id,full_name,mobile_number,address,city_area,selected_color,selected_size,selected_offer_id,quantity,product_price,upsell_added,upsell_price,delivery_fee,total_amount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(id,pageRow.id,fullName,mobile,address,body.cityArea,color.bnName||color.name,size.name,offer.id,offer.quantity,offer.price,upsellAdded,upsellPrice,delivery,totalAmount);
   const order:any=db.prepare('SELECT * FROM orders WHERE id=?').get(id);
   res.status(201).json({ order: mapOrder(order) });
 });
-function mapOrder(o:any){ return { id:o.id,pageId:o.page_id,orderDate:o.created_at,fullName:o.full_name,mobileNumber:o.mobile_number,address:o.address,cityArea:o.city_area,selectedColor:o.selected_color,selectedSize:o.selected_size,selectedOfferId:o.selected_offer_id,quantity:o.quantity,productPrice:o.product_price,deliveryFee:o.delivery_fee,totalAmount:o.total_amount,status:o.status }; }
+function mapOrder(o:any){ return { id:o.id,pageId:o.page_id,orderDate:o.created_at,fullName:o.full_name,mobileNumber:o.mobile_number,address:o.address,cityArea:o.city_area,selectedColor:o.selected_color,selectedSize:o.selected_size,selectedOfferId:o.selected_offer_id,quantity:o.quantity,productPrice:o.product_price,upsellAdded:Boolean(o.upsell_added),upsellPrice:Number(o.upsell_price||0),deliveryFee:o.delivery_fee,totalAmount:o.total_amount,status:o.status }; }
+
+app.get('/api/public/orders/track', (req, res) => {
+  const query = String(req.query.query || '').trim();
+  if (!query) return res.status(400).json({ message: 'মোবাইল নম্বর অথবা অর্ডার আইডি দিন' });
+  const cleanMobile = query.replace(/\D/g, '');
+  let rows: any[] = [];
+  if (cleanMobile.length >= 11) {
+    rows = db.prepare('SELECT * FROM orders WHERE mobile_number LIKE ? ORDER BY created_at DESC').all(`%${cleanMobile.slice(-10)}%`);
+  } else {
+    rows = db.prepare('SELECT * FROM orders WHERE id LIKE ? OR mobile_number LIKE ? ORDER BY created_at DESC').all(`%${query}%`, `%${query}%`);
+  }
+  res.json({ orders: rows.map(mapOrder) });
+});
+
+const installStatusFile = path.join(dataDir, 'installed.json');
+app.get('/api/install/status', (_req, res) => {
+  const isInstalled = fs.existsSync(installStatusFile);
+  const nodeVersion = process.version;
+  const nodeOk = Number(nodeVersion.slice(1).split('.')[0]) >= 18;
+  const writeDirOk = fs.existsSync(uploadDir);
+  const sqliteOk = true;
+  let siteTitle = 'নূর ফ্যাশন হাউস (Noor Fashion)';
+  if (isInstalled) {
+    try {
+      const data = JSON.parse(fs.readFileSync(installStatusFile, 'utf-8'));
+      siteTitle = data.siteTitle || siteTitle;
+    } catch {}
+  }
+  res.json({
+    installed: isInstalled,
+    siteTitle,
+    requirements: {
+      nodeVersion,
+      nodeOk,
+      sqliteOk,
+      writeDirOk,
+      allOk: nodeOk && sqliteOk && writeDirOk,
+    },
+  });
+});
+
+app.post('/api/install/setup', (req, res) => {
+  const { siteTitle, adminEmail, adminPassword } = req.body || {};
+  if (!adminEmail || !adminPassword || adminPassword.length < 6) {
+    return res.status(400).json({ message: 'সঠিক ইমেইল এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড প্রয়োজন' });
+  }
+  const hashed = bcrypt.hashSync(adminPassword, 12);
+  const existingUser: any = db.prepare('SELECT id FROM users WHERE email=?').get(String(adminEmail).toLowerCase());
+  if (existingUser) {
+    db.prepare('UPDATE users SET password_hash=?, name=? WHERE id=?').run(hashed, 'Administrator', existingUser.id);
+  } else {
+    db.prepare('INSERT INTO users(email, password_hash, name) VALUES(?,?,?)').run(String(adminEmail).toLowerCase(), hashed, 'Administrator');
+  }
+  fs.writeFileSync(installStatusFile, JSON.stringify({
+    installed: true,
+    siteTitle: siteTitle || 'নূর ফ্যাশন হাউস (Noor Fashion)',
+    installedAt: new Date().toISOString(),
+  }, null, 2), 'utf-8');
+  res.json({ success: true, message: 'ইনস্টলেশন সফলভাবে সম্পন্ন হয়েছে!' });
+});
 app.get('/api/admin/orders', auth, (req,res)=>{
   const pageId=String(req.query.pageId||'');
   const rows=pageId ? db.prepare('SELECT * FROM orders WHERE page_id=? ORDER BY created_at DESC').all(pageId) : db.prepare('SELECT * FROM orders ORDER BY created_at DESC').all();

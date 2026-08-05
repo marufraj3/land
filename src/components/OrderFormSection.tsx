@@ -33,13 +33,15 @@ export const OrderFormSection: React.FC<OrderFormSectionProps> = ({
   const [cityArea, setCityArea] = useState<'inside_dhaka' | 'outside_dhaka'>('inside_dhaka');
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [upsellChecked, setUpsellChecked] = useState(false);
 
   // Delivery charges: 0 for promotional free delivery, or from config
   const deliveryFee =
     cityArea === 'inside_dhaka' ? config.deliveryChargeInside : config.deliveryChargeOutside;
 
   const productPrice = selectedOffer ? selectedOffer.price : config.discountPrice;
-  const totalAmount = productPrice + deliveryFee;
+  const upsellFee = upsellChecked && config.upsellOffer?.enabled ? config.upsellOffer.price : 0;
+  const totalAmount = productPrice + deliveryFee + upsellFee;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +80,8 @@ export const OrderFormSection: React.FC<OrderFormSectionProps> = ({
       const { order } = await api.placeOrder(pageSlug, {
         fullName: fullName.trim(), mobileNumber: cleanMobile, address: address.trim(), cityArea,
         colorId: selectedColor.id, sizeId: selectedSize.id, offerId: selectedOffer.id,
+        upsellAdded: upsellChecked,
+        upsellPrice: upsellFee,
       });
       confetti({
         particleCount: 120,
@@ -339,12 +343,49 @@ export const OrderFormSection: React.FC<OrderFormSectionProps> = ({
               </div>
             </div>
 
+            {/* Optional Upsell / Add-on Product Option */}
+            {config.upsellOffer?.enabled && (
+              <div
+                onClick={() => setUpsellChecked(!upsellChecked)}
+                className={`p-4 rounded-xs border-2 cursor-pointer transition flex items-start gap-3 ${
+                  upsellChecked
+                    ? 'border-[#800000] bg-rose-50/70 shadow-2xs'
+                    : 'border-dashed border-amber-500 bg-amber-50/40 hover:bg-amber-50/70'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={upsellChecked}
+                  onChange={(e) => setUpsellChecked(e.target.checked)}
+                  className="w-5 h-5 text-[#800000] rounded border-gray-300 focus:ring-[#800000] mt-0.5 cursor-pointer"
+                />
+                <div className="flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-bold text-[#800000] flex items-center gap-1.5">
+                      <Tag className="w-4 h-4 text-[#800000]" />
+                      {config.upsellOffer.title || '🎁 স্পেশাল অফার: ম্যাচিং প্রিমিয়াম ইনার/হিজাব সাথে নিতে চান?'}
+                    </span>
+                    <span className="text-sm font-black text-[#800000] whitespace-nowrap">+ ৳{config.upsellOffer.price}</span>
+                  </div>
+                  {config.upsellOffer.description && (
+                    <p className="text-[11px] text-gray-600 mt-1 font-medium">{config.upsellOffer.description}</p>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Order Summary Calculation Box */}
             <div className="bg-gray-50 p-4 rounded-xs border border-gray-200 space-y-2 text-xs font-semibold text-[#111111]">
               <div className="flex justify-between">
                 <span>পণ্য মূল্য ({selectedOffer ? selectedOffer.title : '১ পিস'}):</span>
                 <span>৳{productPrice}</span>
               </div>
+              {upsellChecked && config.upsellOffer?.enabled && (
+                <div className="flex justify-between text-rose-700 bg-rose-50/80 px-2 py-1 rounded">
+                  <span>+ ম্যাচিং ইনার/হিজাব অ্যাড-অন:</span>
+                  <span>৳{upsellFee}</span>
+                </div>
+              )}
               <div className="flex justify-between text-emerald-800">
                 <span>ডেলিভারি চার্জ (হোম ডেলিভারি):</span>
                 <span>{deliveryFee === 0 ? 'ফ্রি (৳০)' : `৳${deliveryFee}`}</span>

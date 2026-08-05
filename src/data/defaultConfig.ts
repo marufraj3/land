@@ -15,6 +15,17 @@ export const INITIAL_PRODUCT_CONFIG: ProductConfig = {
   deliveryChargeOutside: 0,
   whatsappNumber: '8801700000000',
   phoneNumber: '01700000000',
+  facebookPixelId: '',
+  showUrgencyBar: true,
+  urgencyBarText: '🔥 আজকের বিশেষ অফারে সারা বাংলাদেশে ডেলিভারি সম্পূর্ণ ফ্রি! অফার শেষ হতে বাকি: ',
+  showLiveSalesPopup: true,
+  upsellOffer: {
+    enabled: true,
+    title: '🎁 স্পেশাল অফার: ম্যাচিং প্রিমিয়াম ইনার/হিজাব সাথে নিতে চান?',
+    description: '১০০% আরামদায়ক সুতি ইনার বা হিজাব (সাশ্রয় ৪০%)',
+    price: 290,
+    originalPrice: 500,
+  },
 
   heroImages: [
     {

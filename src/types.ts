@@ -55,6 +55,14 @@ export interface SpecialOffer {
   savingsText: string;
 }
 
+export interface UpsellOffer {
+  enabled: boolean;
+  title: string;
+  description?: string;
+  price: number;
+  originalPrice: number;
+}
+
 export interface ProductConfig {
   title: string;
   tagline: string;
@@ -70,6 +78,11 @@ export interface ProductConfig {
   whatsappNumber: string;
   phoneNumber: string;
   brandName: string;
+  facebookPixelId?: string;
+  showUrgencyBar?: boolean;
+  urgencyBarText?: string;
+  showLiveSalesPopup?: boolean;
+  upsellOffer?: UpsellOffer;
   heroImages: ProductImage[];
   colors: ColorOption[];
   sizes: SizeOption[];
@@ -110,7 +123,22 @@ export interface CustomerOrder {
   selectedOfferId: string;
   quantity: number;
   productPrice: number;
+  upsellAdded?: boolean;
+  upsellPrice?: number;
   deliveryFee: number;
   totalAmount: number;
   status: 'Pending' | 'Confirmed' | 'Shipped' | 'Cancelled';
 }
+
+export interface InstallStatus {
+  installed: boolean;
+  requirements: {
+    nodeVersion: string;
+    nodeOk: boolean;
+    sqliteOk: boolean;
+    writeDirOk: boolean;
+    allOk: boolean;
+  };
+  siteTitle?: string;
+}
+

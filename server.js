@@ -28,6 +28,17 @@ var INITIAL_PRODUCT_CONFIG = {
   deliveryChargeOutside: 0,
   whatsappNumber: "8801700000000",
   phoneNumber: "01700000000",
+  facebookPixelId: "",
+  showUrgencyBar: true,
+  urgencyBarText: "\u{1F525} \u0986\u099C\u0995\u09C7\u09B0 \u09AC\u09BF\u09B6\u09C7\u09B7 \u0985\u09AB\u09BE\u09B0\u09C7 \u09B8\u09BE\u09B0\u09BE \u09AC\u09BE\u0982\u09B2\u09BE\u09A6\u09C7\u09B6\u09C7 \u09A1\u09C7\u09B2\u09BF\u09AD\u09BE\u09B0\u09BF \u09B8\u09AE\u09CD\u09AA\u09C2\u09B0\u09CD\u09A3 \u09AB\u09CD\u09B0\u09BF! \u0985\u09AB\u09BE\u09B0 \u09B6\u09C7\u09B7 \u09B9\u09A4\u09C7 \u09AC\u09BE\u0995\u09BF: ",
+  showLiveSalesPopup: true,
+  upsellOffer: {
+    enabled: true,
+    title: "\u{1F381} \u09B8\u09CD\u09AA\u09C7\u09B6\u09BE\u09B2 \u0985\u09AB\u09BE\u09B0: \u09AE\u09CD\u09AF\u09BE\u099A\u09BF\u0982 \u09AA\u09CD\u09B0\u09BF\u09AE\u09BF\u09AF\u09BC\u09BE\u09AE \u0987\u09A8\u09BE\u09B0/\u09B9\u09BF\u099C\u09BE\u09AC \u09B8\u09BE\u09A5\u09C7 \u09A8\u09BF\u09A4\u09C7 \u099A\u09BE\u09A8?",
+    description: "\u09E7\u09E6\u09E6% \u0986\u09B0\u09BE\u09AE\u09A6\u09BE\u09AF\u09BC\u0995 \u09B8\u09C1\u09A4\u09BF \u0987\u09A8\u09BE\u09B0 \u09AC\u09BE \u09B9\u09BF\u099C\u09BE\u09AC (\u09B8\u09BE\u09B6\u09CD\u09B0\u09AF\u09BC \u09EA\u09E6%)",
+    price: 290,
+    originalPrice: 500
+  },
   heroImages: [
     {
       id: "img-1",
@@ -390,6 +401,14 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE INDEX IF NOT EXISTS idx_orders_page ON orders(page_id);
 CREATE INDEX IF NOT EXISTS idx_orders_mobile ON orders(mobile_number);
 `);
+try {
+  db.exec(`ALTER TABLE orders ADD COLUMN upsell_added INTEGER DEFAULT 0`);
+} catch {
+}
+try {
+  db.exec(`ALTER TABLE orders ADD COLUMN upsell_price REAL DEFAULT 0`);
+} catch {
+}
 var defaultSections = [
   "hero",
   "trust",
@@ -517,14 +536,75 @@ app.post("/api/public/pages/:slug/orders", orderLimiter, (req, res) => {
   const fullName = String(body.fullName || "").trim(), mobile = String(body.mobileNumber || "").replace(/\D/g, ""), address = String(body.address || "").trim();
   if (fullName.length < 2 || !/^01\d{9}$/.test(mobile) || address.length < 8) return res.status(400).json({ message: "\u09A8\u09BE\u09AE, \u09E7\u09E7 \u09B8\u0982\u0996\u09CD\u09AF\u09BE\u09B0 \u09AE\u09CB\u09AC\u09BE\u0987\u09B2 \u0993 \u09B8\u09AE\u09CD\u09AA\u09C2\u09B0\u09CD\u09A3 \u09A0\u09BF\u0995\u09BE\u09A8\u09BE \u09A6\u09BF\u09A8" });
   const delivery = body.cityArea === "inside_dhaka" ? Number(config.deliveryChargeInside || 0) : Number(config.deliveryChargeOutside || 0);
+  const upsellAdded = body.upsellAdded ? 1 : 0;
+  const upsellPrice = upsellAdded ? Number(body.upsellPrice || config.upsellOffer?.price || 290) : 0;
+  const totalAmount = Number(offer.price) + delivery + upsellPrice;
   const id = `ORD-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-  db.prepare(`INSERT INTO orders(id,page_id,full_name,mobile_number,address,city_area,selected_color,selected_size,selected_offer_id,quantity,product_price,delivery_fee,total_amount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, pageRow.id, fullName, mobile, address, body.cityArea, color.bnName || color.name, size.name, offer.id, offer.quantity, offer.price, delivery, Number(offer.price) + delivery);
+  db.prepare(`INSERT INTO orders(id,page_id,full_name,mobile_number,address,city_area,selected_color,selected_size,selected_offer_id,quantity,product_price,upsell_added,upsell_price,delivery_fee,total_amount) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, pageRow.id, fullName, mobile, address, body.cityArea, color.bnName || color.name, size.name, offer.id, offer.quantity, offer.price, upsellAdded, upsellPrice, delivery, totalAmount);
   const order = db.prepare("SELECT * FROM orders WHERE id=?").get(id);
   res.status(201).json({ order: mapOrder(order) });
 });
 function mapOrder(o) {
-  return { id: o.id, pageId: o.page_id, orderDate: o.created_at, fullName: o.full_name, mobileNumber: o.mobile_number, address: o.address, cityArea: o.city_area, selectedColor: o.selected_color, selectedSize: o.selected_size, selectedOfferId: o.selected_offer_id, quantity: o.quantity, productPrice: o.product_price, deliveryFee: o.delivery_fee, totalAmount: o.total_amount, status: o.status };
+  return { id: o.id, pageId: o.page_id, orderDate: o.created_at, fullName: o.full_name, mobileNumber: o.mobile_number, address: o.address, cityArea: o.city_area, selectedColor: o.selected_color, selectedSize: o.selected_size, selectedOfferId: o.selected_offer_id, quantity: o.quantity, productPrice: o.product_price, upsellAdded: Boolean(o.upsell_added), upsellPrice: Number(o.upsell_price || 0), deliveryFee: o.delivery_fee, totalAmount: o.total_amount, status: o.status };
 }
+app.get("/api/public/orders/track", (req, res) => {
+  const query = String(req.query.query || "").trim();
+  if (!query) return res.status(400).json({ message: "\u09AE\u09CB\u09AC\u09BE\u0987\u09B2 \u09A8\u09AE\u09CD\u09AC\u09B0 \u0985\u09A5\u09AC\u09BE \u0985\u09B0\u09CD\u09A1\u09BE\u09B0 \u0986\u0987\u09A1\u09BF \u09A6\u09BF\u09A8" });
+  const cleanMobile = query.replace(/\D/g, "");
+  let rows = [];
+  if (cleanMobile.length >= 11) {
+    rows = db.prepare("SELECT * FROM orders WHERE mobile_number LIKE ? ORDER BY created_at DESC").all(`%${cleanMobile.slice(-10)}%`);
+  } else {
+    rows = db.prepare("SELECT * FROM orders WHERE id LIKE ? OR mobile_number LIKE ? ORDER BY created_at DESC").all(`%${query}%`, `%${query}%`);
+  }
+  res.json({ orders: rows.map(mapOrder) });
+});
+var installStatusFile = path.join(dataDir, "installed.json");
+app.get("/api/install/status", (_req, res) => {
+  const isInstalled = fs.existsSync(installStatusFile);
+  const nodeVersion = process.version;
+  const nodeOk = Number(nodeVersion.slice(1).split(".")[0]) >= 18;
+  const writeDirOk = fs.existsSync(uploadDir);
+  const sqliteOk = true;
+  let siteTitle = "\u09A8\u09C2\u09B0 \u09AB\u09CD\u09AF\u09BE\u09B6\u09A8 \u09B9\u09BE\u0989\u09B8 (Noor Fashion)";
+  if (isInstalled) {
+    try {
+      const data = JSON.parse(fs.readFileSync(installStatusFile, "utf-8"));
+      siteTitle = data.siteTitle || siteTitle;
+    } catch {
+    }
+  }
+  res.json({
+    installed: isInstalled,
+    siteTitle,
+    requirements: {
+      nodeVersion,
+      nodeOk,
+      sqliteOk,
+      writeDirOk,
+      allOk: nodeOk && sqliteOk && writeDirOk
+    }
+  });
+});
+app.post("/api/install/setup", (req, res) => {
+  const { siteTitle, adminEmail, adminPassword } = req.body || {};
+  if (!adminEmail || !adminPassword || adminPassword.length < 6) {
+    return res.status(400).json({ message: "\u09B8\u09A0\u09BF\u0995 \u0987\u09AE\u09C7\u0987\u09B2 \u098F\u09AC\u0982 \u0995\u09AE\u09AA\u0995\u09CD\u09B7\u09C7 \u09EC \u0985\u0995\u09CD\u09B7\u09B0\u09C7\u09B0 \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09AA\u09CD\u09B0\u09AF\u09BC\u09CB\u099C\u09A8" });
+  }
+  const hashed = bcrypt.hashSync(adminPassword, 12);
+  const existingUser = db.prepare("SELECT id FROM users WHERE email=?").get(String(adminEmail).toLowerCase());
+  if (existingUser) {
+    db.prepare("UPDATE users SET password_hash=?, name=? WHERE id=?").run(hashed, "Administrator", existingUser.id);
+  } else {
+    db.prepare("INSERT INTO users(email, password_hash, name) VALUES(?,?,?)").run(String(adminEmail).toLowerCase(), hashed, "Administrator");
+  }
+  fs.writeFileSync(installStatusFile, JSON.stringify({
+    installed: true,
+    siteTitle: siteTitle || "\u09A8\u09C2\u09B0 \u09AB\u09CD\u09AF\u09BE\u09B6\u09A8 \u09B9\u09BE\u0989\u09B8 (Noor Fashion)",
+    installedAt: (/* @__PURE__ */ new Date()).toISOString()
+  }, null, 2), "utf-8");
+  res.json({ success: true, message: "\u0987\u09A8\u09B8\u09CD\u099F\u09B2\u09C7\u09B6\u09A8 \u09B8\u09AB\u09B2\u09AD\u09BE\u09AC\u09C7 \u09B8\u09AE\u09CD\u09AA\u09A8\u09CD\u09A8 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7!" });
+});
 app.get("/api/admin/orders", auth, (req, res) => {
   const pageId = String(req.query.pageId || "");
   const rows = pageId ? db.prepare("SELECT * FROM orders WHERE page_id=? ORDER BY created_at DESC").all(pageId) : db.prepare("SELECT * FROM orders ORDER BY created_at DESC").all();
