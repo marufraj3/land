@@ -20,5 +20,5 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
 // Storefront & Order Tracking
 Route::get('/api/public/orders/track', [LandingPageController::class, 'trackOrder'])->name('orders.track');
 Route::post('/{slug}/orders', [LandingPageController::class, 'placeOrder'])->name('orders.place');
-Route::get('/', [LandingPageController::class, 'show'])->defaults('slug', 'home')->name('home');
-Route::get('/{slug}', [LandingPageController::class, 'show'])->name('landing.show');
+Route::get('/', [LandingPageController::class, 'showHome'])->name('home');
+Route::get('/{slug}', [LandingPageController::class, 'showPage'])->name('landing.show');

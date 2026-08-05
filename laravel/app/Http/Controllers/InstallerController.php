@@ -131,6 +131,45 @@ class InstallerController extends Controller
             'videoPoster' => 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1000&q=80',
         ];
 
+        $demoProducts = [
+            [
+                'name' => 'রাজকীয় প্রিমিয়াম শিফন ৩-পিস',
+                'slug' => 'royale-chiffon-3piece',
+                'title' => 'রাজকীয় প্রিমিয়াম শিফন কারচুপি এম্ব্রয়ডারি ৩-পিস সেট',
+                'category' => 'Three Piece',
+                'price' => 1290,
+                'origPrice' => 2500,
+                'img' => 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=80',
+            ],
+            [
+                'name' => 'লাক্সারি দুবাই চেরি সিল্ক ড্রেস',
+                'slug' => 'emerald-silk-party-wear',
+                'title' => 'লাক্সারি দুবাই চেরি সিল্ক পার্টি ড্রেস (Emerald Edition)',
+                'category' => 'Party Wear',
+                'price' => 1450,
+                'origPrice' => 2800,
+                'img' => 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1000&q=80',
+            ],
+            [
+                'name' => 'প্রিমিয়াম জর্জেট গর্জিয়াস থ্রি-পিস',
+                'slug' => 'georgette-handwork-suit',
+                'title' => 'প্রিমিয়াম জর্জেট হাতের কাজের গর্জিয়াস থ্রি-পিস',
+                'category' => 'Three Piece',
+                'price' => 1190,
+                'origPrice' => 2200,
+                'img' => 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1000&q=80',
+            ],
+            [
+                'name' => 'এক্সক্লুসিভ কাঁচি-ওয়ার্ক এম্ব্রয়ডারি',
+                'slug' => 'kanchi-zari-embroidered',
+                'title' => 'এক্সক্লুসিভ কাঁচি-ওয়ার্ক ও জড়ি এম্ব্রয়ডারি কালেকশন',
+                'category' => 'Chiffon',
+                'price' => 1590,
+                'origPrice' => 3000,
+                'img' => 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80',
+            ],
+        ];
+
         $sections = [
             'hero', 'trust', 'gallery', 'video', 'features', 'colors', 'sizes', 'reviews', 'offers', 'faq', 'order', 'finalCta'
         ];
@@ -144,13 +183,25 @@ class InstallerController extends Controller
             ];
         }
 
-        LandingPage::create([
-            'id' => (string) Str::uuid(),
-            'name' => 'Main Landing Page',
-            'slug' => 'home',
-            'status' => 'published',
-            'config_json' => $config,
-            'sections_json' => $sectionsJson,
-        ]);
+        foreach ($demoProducts as $prod) {
+            $prodConfig = $config;
+            $prodConfig['title'] = $prod['title'];
+            $prodConfig['category'] = $prod['category'];
+            $prodConfig['originalPrice'] = $prod['origPrice'];
+            $prodConfig['discountPrice'] = $prod['price'];
+            $prodConfig['heroImages'][0]['url'] = $prod['img'];
+            $prodConfig['colors'][0]['imageUrl'] = $prod['img'];
+            $prodConfig['specialOffers'][0]['price'] = $prod['price'];
+            $prodConfig['specialOffers'][0]['originalPrice'] = $prod['origPrice'];
+
+            LandingPage::create([
+                'id' => (string) Str::uuid(),
+                'name' => $prod['name'],
+                'slug' => $prod['slug'],
+                'status' => 'published',
+                'config_json' => $prodConfig,
+                'sections_json' => $sectionsJson,
+            ]);
+        }
     }
 }

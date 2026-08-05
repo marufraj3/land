@@ -19,14 +19,24 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { InstallerWizard } from './components/InstallerWizard';
 import { LiveSalesPopup } from './components/LiveSalesPopup';
 import { OrderTrackingModal } from './components/OrderTrackingModal';
+import { StorefrontHome } from './components/StorefrontHome';
 import type { ColorOption, CustomerOrder, LandingPage, PageSection, SizeOption, SpecialOffer } from './types';
 import { api } from './api';
-import { Heart, ShieldCheck, Truck, PackageSearch } from 'lucide-react';
+import { Heart, ShieldCheck, Truck, PackageSearch, Download } from 'lucide-react';
 
 export default function App(){
+  const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   if(location.pathname==='/install'||location.pathname.startsWith('/install/')) return <InstallerWizard/>;
   if(location.pathname==='/admin'||location.pathname.startsWith('/admin/')) return <AdminDashboard/>;
-  const slug=location.pathname.replace(/^\/+|\/+$/g,'')||'home';
+  if(location.pathname==='/'||location.pathname==='') {
+    return (
+      <>
+        <StorefrontHome onOpenTracking={()=>setIsTrackingOpen(true)}/>
+        <OrderTrackingModal isOpen={isTrackingOpen} onClose={()=>setIsTrackingOpen(false)}/>
+      </>
+    );
+  }
+  const slug=location.pathname.replace(/^\/+|\/+$/g,'');
   return <PublicPage slug={slug}/>;
 }
 

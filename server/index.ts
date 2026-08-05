@@ -257,6 +257,14 @@ const upload = multer({ storage, limits:{fileSize:5*1024*1024}, fileFilter:(_r,f
 app.post('/api/admin/upload', auth, upload.single('image'), (req,res)=>{ if(!req.file)return res.status(400).json({message:'Image প্রয়োজন'}); res.status(201).json({url:`/uploads/${req.file.filename}`}); });
 
 app.get('/api/health', (_req,res)=>res.json({ok:true,time:new Date().toISOString()}));
+app.get(['/download/laravel-zip', '/laravel-ecommerce-landing-builder.zip'], (_req, res) => {
+  const zipPath = path.join(root, 'laravel-ecommerce-landing-builder.zip');
+  if (fs.existsSync(zipPath)) {
+    res.download(zipPath, 'noor-fashion-laravel-11.zip');
+  } else {
+    res.status(404).send('ZIP file not found');
+  }
+});
 app.use(express.static(path.join(root,'dist')));
 app.get('*', (_req,res)=>res.sendFile(path.join(root,'dist','index.html')));
 app.use((err:any,_req:any,res:any,_next:any)=>res.status(500).json({message:err?.message||'Server error'}));

@@ -9,7 +9,32 @@ use Illuminate\Support\Str;
 
 class LandingPageController extends Controller
 {
-    public function show($slug = 'home')
+    public function showHome(Request $request)
+    {
+        $query = LandingPage::where('status', 'published')->orderBy('updated_at', 'desc');
+
+        if ($request->filled('q')) {
+            $q = trim($request->input('q'));
+            $query->where(function ($qb) use ($q) {
+                $qb->where('name', 'LIKE', '%' . $q . '%')
+                   ->orWhere('config_json', 'LIKE', '%' . $q . '%');
+            });
+        }
+
+        if ($request->filled('cat')) {
+            $cat = trim($request->input('cat'));
+            $query->where('config_json', 'LIKE', '%' . $cat . '%');
+        }
+
+        $pages = $query->get();
+
+        return view('storefront.home', [
+            'pages' => $pages,
+            'siteTitle' => 'নূর ফ্যাশন হাউস (Noor Fashion) - বাংলাদেশের সেরা অনলাইন ফ্যাশন শপ',
+        ]);
+    }
+
+    public function showPage($slug)
     {
         $page = LandingPage::where('slug', $slug)
             ->where('status', 'published')

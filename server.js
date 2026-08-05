@@ -625,6 +625,14 @@ app.post("/api/admin/upload", auth, upload.single("image"), (req, res) => {
   res.status(201).json({ url: `/uploads/${req.file.filename}` });
 });
 app.get("/api/health", (_req, res) => res.json({ ok: true, time: (/* @__PURE__ */ new Date()).toISOString() }));
+app.get(["/download/laravel-zip", "/laravel-ecommerce-landing-builder.zip"], (_req, res) => {
+  const zipPath = path.join(root, "laravel-ecommerce-landing-builder.zip");
+  if (fs.existsSync(zipPath)) {
+    res.download(zipPath, "noor-fashion-laravel-11.zip");
+  } else {
+    res.status(404).send("ZIP file not found");
+  }
+});
 app.use(express.static(path.join(root, "dist")));
 app.get("*", (_req, res) => res.sendFile(path.join(root, "dist", "index.html")));
 app.use((err, _req, res, _next) => res.status(500).json({ message: err?.message || "Server error" }));
