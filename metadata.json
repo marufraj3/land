@@ -1,0 +1,6 @@
+{
+  "name": "Luxury Bangladeshi Fashion Landing Page",
+  "description": "High-converting, mobile-first fashion eCommerce landing page with admin content management, order processing, and trust features.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

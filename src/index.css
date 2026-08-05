@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .bg-maroon {
+    background-color: #800000;
+  }
+  .bg-maroon-dark {
+    background-color: #600000;
+  }
+  .text-maroon {
+    color: #800000;
+  }
+  .border-maroon {
+    border-color: #800000;
+  }
+  .text-rosegold {
+    color: #B76E79;
+  }
+  .border-rosegold {
+    border-color: #B76E79;
+  }
+  .bg-rosegold {
+    background-color: #B76E79;
+  }
+}
