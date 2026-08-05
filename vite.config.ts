@@ -18,6 +18,8 @@ export default defineConfig(() => {
       proxy: {
         '/api': 'http://localhost:3000',
         '/uploads': 'http://localhost:3000',
+        '/download': 'http://localhost:3000',
+        '/laravel-ecommerce-landing-builder.zip': 'http://localhost:3000',
       },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
